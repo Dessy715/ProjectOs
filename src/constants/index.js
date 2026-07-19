@@ -29,6 +29,18 @@ export const PRIORITY = {
   Critical: { color: "#f43f5e", icon: "★" },
 };
 
+// Notification type config (icon / color / label) shared by the bell + toast.
+export const NOTIF_TYPES = {
+  assigned:      { icon: "◈",  color: "#34d399", label: "Assigned"       },
+  removed:       { icon: "✕",  color: "#f87171", label: "Removed"        },
+  comment:       { icon: "💬", color: "#f472b6", label: "Comment"        },
+  task_done:     { icon: "☑",  color: "#fbbf24", label: "Task Completed" },
+  status_change: { icon: "⟳",  color: "#38bdf8", label: "Status Update"  },
+  deadline:      { icon: "⚑",  color: "#fb923c", label: "Deadline"       },
+  member_added:  { icon: "👤", color: "#818cf8", label: "Team Update"    },
+  default:       { icon: "●",  color: "#64748b", label: "Notification"   },
+};
+
 // Avatar / team colors
 export const TC = ["#34d399","#818cf8","#38bdf8","#fbbf24","#f472b6","#fb923c","#a3e635","#e879f9"];
 

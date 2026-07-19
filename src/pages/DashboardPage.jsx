@@ -1,6 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, CartesianGrid } from "recharts";
 import { STATUS, PRIORITY, TC, PC } from "../constants";
-import { dl, pct, spnt, fmtM } from "../utils";
+import { dl, pct, spnt, fmtM, isOverdue } from "../utils";
 import { Card, SL, SBadge, PBar } from "../components/ui";
 
 const Tooltip_ = ({ active, payload, label }) => {
@@ -26,7 +26,7 @@ const DashboardPage = ({ projects, members }) => {
   const total = projects.length;
   const cN    = projects.filter(p => p.status === "Completed").length;
   const ipN   = projects.filter(p => p.status === "In Progress").length;
-  const odN   = projects.filter(p => { const d = dl(p.endDate); return d !== null && d < 0 && p.status !== "Completed"; }).length;
+  const odN   = projects.filter(isOverdue).length;
   const avgP  = total === 0 ? 0 : Math.round(projects.reduce((s, p) => s + pct(p.tasks), 0) / total);
   const tB    = projects.reduce((s, p) => s + Number(p.budget || 0), 0);
   const tS    = projects.reduce((s, p) => s + spnt(p.expenses), 0);
@@ -138,7 +138,7 @@ const DashboardPage = ({ projects, members }) => {
           const d  = dl(p.endDate);
           const bN = Number(p.budget || 0);
           const sN = spnt(p.expenses);
-          const ov = d !== null && d < 0 && p.status !== "Completed";
+          const ov = isOverdue(p);
           return (
             <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 13px", background: "#0d1525", borderRadius: 7, border: `1px solid ${ov ? "#f8717122" : "#1a2535"}`, marginBottom: 6 }}>
               <div style={{ width: 3, height: 30, borderRadius: 2, background: STATUS[p.status]?.color || "#64748b" }} />

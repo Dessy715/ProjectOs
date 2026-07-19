@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { TC } from "../../constants";
 import { can } from "../../constants";
-import { uid, now, td, fmt, fmtS, fmtT, dl, pct, spnt, fmtM } from "../../utils";
+import { uid, now, td, fmt, fmtS, fmtT, dl, pct, spnt, fmtM, parseTags } from "../../utils";
 import { Av, SBadge, PBadge, Tag, PBar, RolePill, SL, FIcon, Btn, Inp, Txta, Sel, Tabs, Mdl } from "../ui";
 
 const DetailModal = ({ project: initP, members, onClose, onUpdate, onDelete, onEdit, currentUser, addAct, onComment, onTaskDone }) => {
@@ -56,7 +56,7 @@ const DetailModal = ({ project: initP, members, onClose, onUpdate, onDelete, onE
   const bN       = Number(p.budget) || 0;
   const bPct     = bN > 0 ? Math.min(100, Math.round(ts / bN * 100)) : 0;
   const am       = members.filter(m => p.assignees.includes(m.id));
-  const tags     = (typeof p.tags === "string" ? p.tags.split(",") : p.tags || []).filter(Boolean);
+  const tags     = parseTags(p.tags);
 
   return (
     <Mdl title={p.name} onClose={onClose} wide>

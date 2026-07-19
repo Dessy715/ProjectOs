@@ -1,8 +1,8 @@
 import { useState, useMemo } from "react";
 import { STATUS, PRIORITY, TC } from "../constants";
 import { can } from "../constants";
-import { dl, pct, spnt, fmtM } from "../utils";
-import { Av, SBadge, PBadge, Tag, PBar, Btn, Sel } from "../components/ui";
+import { dl, pct, spnt, fmtM, isOverdue, parseTags } from "../utils";
+import { SBadge, PBadge, Tag, PBar, Btn, Sel, AvStack, Empty } from "../components/ui";
 
 const BoardPage = ({ projects, members, onOpen, onDelete, currentUser, onAdd }) => {
   const [srch, setSrch] = useState("");
@@ -50,20 +50,15 @@ const BoardPage = ({ projects, members, onOpen, onDelete, currentUser, onAdd }) 
 
       {/* Cards */}
       {filtered.length === 0
-        ? (
-          <div style={{ textAlign: "center", padding: 70, color: "#1e293b" }}>
-            <div style={{ fontSize: 44, marginBottom: 10 }}>◈</div>
-            <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11 }}>No projects found</div>
-          </div>
-        )
+        ? <Empty text="No projects found" />
         : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(290px,1fr))", gap: 14 }}>
             {filtered.map(p => {
               const pc   = pct(p.tasks);
               const d    = dl(p.endDate);
               const am   = members.filter(m => p.assignees.includes(m.id));
-              const tags = (typeof p.tags === "string" ? p.tags.split(",") : p.tags || []).filter(Boolean);
-              const ov   = d !== null && d < 0 && p.status !== "Completed";
+              const tags = parseTags(p.tags);
+              const ov   = isOverdue(p);
 
               return (
                 <div
@@ -116,13 +111,7 @@ const BoardPage = ({ projects, members, onOpen, onDelete, currentUser, onAdd }) 
 
                   {/* Footer */}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
-                    <div style={{ display: "flex" }}>
-                      {am.slice(0, 4).map((m, j) => (
-                        <div key={m.id} style={{ marginLeft: j === 0 ? 0 : -7, zIndex: 4 - j }}>
-                          <Av init={m.avatar} size={23} color={TC[members.indexOf(m) % TC.length]} />
-                        </div>
-                      ))}
-                    </div>
+                    <AvStack members={am} size={23} max={4} gap={-7} color={m => TC[members.indexOf(m) % TC.length]} />
                     <div style={{ display: "flex", gap: 7, alignItems: "center" }}>
                       {p.comments?.length > 0 && <span style={{ fontSize: 9, color: "#334155", fontFamily: "'JetBrains Mono',monospace" }}>💬{p.comments.length}</span>}
                       {p.files?.length > 0    && <span style={{ fontSize: 9, color: "#334155", fontFamily: "'JetBrains Mono',monospace" }}>📎{p.files.length}</span>}

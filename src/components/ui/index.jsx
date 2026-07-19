@@ -11,6 +11,24 @@ export const Av = ({ init, size = 32, color = "#1e3a5f" }) => (
   </div>
 );
 
+// Overlapping row of member avatars (shown on cards/meetings).
+export const AvStack = ({ members = [], size = 23, max = 4, gap = -7, color = () => "#1e3a5f" }) => (
+  <div style={{ display: "flex" }}>
+    {members.slice(0, max).map((m, i) => (
+      <div key={m.id} style={{ marginLeft: i === 0 ? 0 : gap, zIndex: max - i }}>
+        <Av init={m.avatar} size={size} color={color(m, i)} />
+      </div>
+    ))}
+  </div>
+);
+
+export const Empty = ({ icon = "◈", text, size = 44, padding = 70 }) => (
+  <div style={{ textAlign: "center", padding, color: "#1e293b" }}>
+    <div style={{ fontSize: size, marginBottom: 10 }}>{icon}</div>
+    <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11 }}>{text}</div>
+  </div>
+);
+
 export const SBadge = ({ s }) => {
   const c = STATUS[s] || STATUS["Not Started"];
   return (
@@ -183,7 +201,7 @@ export const Tabs = ({ tabs, active, onChange }) => (
   </div>
 );
 
-export const Mdl = ({ title, onClose, children, wide = false }) => (
+export const Mdl = ({ title, onClose, children, wide = false, width }) => (
   <div
     style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,.78)",
@@ -196,7 +214,7 @@ export const Mdl = ({ title, onClose, children, wide = false }) => (
       onClick={e => e.stopPropagation()}
       style={{
         background: "#0a1220", border: "1px solid #1e293b", borderRadius: 16,
-        width: "100%", maxWidth: wide ? 760 : 540, maxHeight: "92vh", overflow: "auto",
+        width: "100%", maxWidth: width || (wide ? 760 : 540), maxHeight: "92vh", overflow: "auto",
         boxShadow: "0 32px 100px rgba(0,0,0,.6)",
       }}
     >

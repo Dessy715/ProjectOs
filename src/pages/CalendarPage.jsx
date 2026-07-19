@@ -1,13 +1,7 @@
 import { useState } from "react";
 import { STATUS, TC } from "../constants";
-import { td } from "../utils";
-import { Card, Av } from "../components/ui";
-
-const fmt12 = t => {
-  if (!t) return "";
-  const [h, m] = t.split(":").map(Number);
-  return `${((h % 12) || 12)}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
-};
+import { td, fmt12 } from "../utils";
+import { Card, AvStack, Empty } from "../components/ui";
 
 const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", {
   weekday: "short", month: "short", day: "numeric",
@@ -59,13 +53,7 @@ const MeetingCard = ({ meeting, members, onDelete, canDelete }) => {
       {/* Attendees */}
       {attendees.length > 0 && (
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-          <div style={{ display: "flex" }}>
-            {attendees.slice(0, 5).map((m, i) => (
-              <div key={m.id} style={{ marginLeft: i === 0 ? 0 : -6, zIndex: 5 - i }}>
-                <Av init={m.avatar} size={22} color={TC[i % TC.length]} />
-              </div>
-            ))}
-          </div>
+          <AvStack members={attendees} size={22} max={5} gap={-6} color={(_, i) => TC[i % TC.length]} />
           <span style={{ fontSize: 9, color: "#334155", fontFamily: "'JetBrains Mono',monospace" }}>
             {attendees.length} attendee{attendees.length !== 1 ? "s" : ""}
             {attendees.length > 5 && ` (+${attendees.length - 5})`}
@@ -266,10 +254,7 @@ const CalendarPage = ({ projects, meetings = [], members, currentUser, onSchedul
           </div>
 
           {upcoming.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "28px 0", color: "#1e293b" }}>
-              <div style={{ fontSize: 28, marginBottom: 8 }}>🗓</div>
-              <div style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace" }}>No upcoming meetings</div>
-            </div>
+            <Empty icon="🗓" text="No upcoming meetings" size={28} padding="28px 0" />
           ) : (
             upcoming.map(m => (
               <MeetingCard key={m.id} meeting={m} members={members}

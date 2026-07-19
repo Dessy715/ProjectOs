@@ -1,26 +1,5 @@
 import { useEffect, useState } from "react";
-
-const TYPE_COLOR = {
-  assigned:      "#34d399",
-  removed:       "#f87171",
-  comment:       "#f472b6",
-  task_done:     "#fbbf24",
-  status_change: "#38bdf8",
-  deadline:      "#fb923c",
-  member_added:  "#818cf8",
-  default:       "#64748b",
-};
-
-const TYPE_ICON = {
-  assigned:      "◈",
-  removed:       "✕",
-  comment:       "💬",
-  task_done:     "☑",
-  status_change: "⟳",
-  deadline:      "⚑",
-  member_added:  "👤",
-  default:       "🔔",
-};
+import { NOTIF_TYPES } from "../constants";
 
 /**
  * Animated toast that appears in the bottom-right corner for 5 seconds.
@@ -38,8 +17,8 @@ const NotifToast = ({ toast, onClose }) => {
 
   if (!toast) return null;
 
-  const color = TYPE_COLOR[toast.type] || TYPE_COLOR.default;
-  const icon  = TYPE_ICON[toast.type]  || TYPE_ICON.default;
+  const color = (NOTIF_TYPES[toast.type] || NOTIF_TYPES.default).color;
+  const icon  = NOTIF_TYPES[toast.type]?.icon || "🔔";
 
   return (
     <div style={{

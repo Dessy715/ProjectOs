@@ -1,18 +1,12 @@
 import { useState } from "react";
 import { TC } from "../../constants";
-import { td } from "../../utils";
+import { td, fmt12 } from "../../utils";
+import useForm from "../../hooks/useForm";
 import { Av, Btn, Inp, Txta, Fld } from "../ui";
-
-const fmt12 = t => {
-  if (!t) return "";
-  const [h, m] = t.split(":").map(Number);
-  const ampm = h >= 12 ? "PM" : "AM";
-  return `${((h % 12) || 12)}:${String(m).padStart(2,"0")} ${ampm}`;
-};
 
 const MeetingForm = ({ members, projects, currentUser, onSave, onClose, googleConnected }) => {
   const today = td();
-  const [form, setForm] = useState({
+  const [form, setForm, f, toggle] = useForm({
     title:       "",
     description: "",
     date:        today,
@@ -24,16 +18,7 @@ const MeetingForm = ({ members, projects, currentUser, onSave, onClose, googleCo
   const [error,   setError]   = useState("");
   const [loading, setLoading] = useState(false);
 
-  const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }));
-
-  const toggleAttendee = id => {
-    setForm(p => ({
-      ...p,
-      attendeeIds: p.attendeeIds.includes(id)
-        ? p.attendeeIds.filter(x => x !== id)
-        : [...p.attendeeIds, id],
-    }));
-  };
+  const toggleAttendee = id => toggle("attendeeIds", id);
 
   const validate = () => {
     if (!form.title.trim())  return "Meeting title is required.";
@@ -69,7 +54,7 @@ const MeetingForm = ({ members, projects, currentUser, onSave, onClose, googleCo
   };
 
   return (
-    <div style={{ padding: "22px 26px" }}>
+    <div>
       {/* Google not connected warning */}
       {!googleConnected && (
         <div style={{ padding: "12px 14px", borderRadius: 8, background: "#2d1f02", border: "1px solid #fbbf2433", marginBottom: 20, display: "flex", gap: 10, alignItems: "flex-start" }}>

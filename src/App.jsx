@@ -11,7 +11,7 @@ import AuthPage          from "./pages/AuthPage";
 import NotificationBell  from "./components/NotificationBell";
 import NotifToast        from "./components/NotifToast";
 import MeetingForm       from "./components/modals/MeetingForm";
-import { Av, RolePill }  from "./components/ui";
+import { Av, RolePill, Mdl } from "./components/ui";
 
 import ProjectForm from "./components/modals/ProjectForm";
 import DetailModal from "./components/modals/DetailModal";
@@ -422,18 +422,9 @@ export default function App() {
 
       {/* ── Modals ── */}
       {(modal === "addProject" || modal === "editProject") && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.78)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 16 }}
-          onClick={() => { setModal(null); setSel(null); }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: "#0a1220", border: "1px solid #1e293b", borderRadius: 16, width: "100%", maxWidth: 540, maxHeight: "92vh", overflow: "auto", boxShadow: "0 32px 100px rgba(0,0,0,.6)" }}>
-            <div style={{ padding: "20px 26px", borderBottom: "1px solid #1e293b", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, background: "#0a1220", zIndex: 10 }}>
-              <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e8f0" }}>{modal === "addProject" ? "New Project" : "Edit Project"}</span>
-              <button onClick={() => { setModal(null); setSel(null); }} style={{ background: "none", border: "none", color: "#475569", fontSize: 19, cursor: "pointer" }}>✕</button>
-            </div>
-            <div style={{ padding: "22px 26px" }}>
-              <ProjectForm initial={modal === "editProject" ? sel : null} members={members} currentUser={cu} onSave={saveProject} onClose={() => { setModal(null); setSel(null); }} />
-            </div>
-          </div>
-        </div>
+        <Mdl title={modal === "addProject" ? "New Project" : "Edit Project"} onClose={() => { setModal(null); setSel(null); }}>
+          <ProjectForm initial={modal === "editProject" ? sel : null} members={members} currentUser={cu} onSave={saveProject} onClose={() => { setModal(null); setSel(null); }} />
+        </Mdl>
       )}
 
       {modal === "detail" && sel && (
@@ -455,28 +446,21 @@ export default function App() {
 
       {/* ── Meeting modal ── */}
       {meetingModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.78)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 16 }}
-          onClick={() => setMeetingModal(false)}>
-          <div onClick={e => e.stopPropagation()} style={{ background: "#0a1220", border: "1px solid #1e293b", borderRadius: 16, width: "100%", maxWidth: 580, maxHeight: "92vh", overflow: "auto", boxShadow: "0 32px 100px rgba(0,0,0,.6)" }}>
-            <div style={{ padding: "20px 26px", borderBottom: "1px solid #1e293b", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, background: "#0a1220", zIndex: 10 }}>
-              <span style={{ fontFamily: "'Syne',sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e8f0" }}>🎥 Schedule Meeting</span>
-              <button onClick={() => setMeetingModal(false)} style={{ background: "none", border: "none", color: "#475569", fontSize: 19, cursor: "pointer" }}>✕</button>
+        <Mdl title="🎥 Schedule Meeting" onClose={() => setMeetingModal(false)} width={580}>
+          {meetingError && (
+            <div style={{ marginBottom: 14, padding: "10px 14px", borderRadius: 8, background: "#2d1f02", border: "1px solid #fbbf2433" }}>
+              <span style={{ fontSize: 11, color: "#fbbf24", fontFamily: "'JetBrains Mono',monospace" }}>⚠ Google Calendar: {meetingError} — meeting saved without Meet link.</span>
             </div>
-            {meetingError && (
-              <div style={{ margin: "14px 26px 0", padding: "10px 14px", borderRadius: 8, background: "#2d1f02", border: "1px solid #fbbf2433" }}>
-                <span style={{ fontSize: 11, color: "#fbbf24", fontFamily: "'JetBrains Mono',monospace" }}>⚠ Google Calendar: {meetingError} — meeting saved without Meet link.</span>
-              </div>
-            )}
-            <MeetingForm
-              members={members}
-              projects={projects}
-              currentUser={cu}
-              googleConnected={!!getGoogleToken()}
-              onSave={saveMeeting}
-              onClose={() => setMeetingModal(false)}
-            />
-          </div>
-        </div>
+          )}
+          <MeetingForm
+            members={members}
+            projects={projects}
+            currentUser={cu}
+            googleConnected={!!getGoogleToken()}
+            onSave={saveMeeting}
+            onClose={() => setMeetingModal(false)}
+          />
+        </Mdl>
       )}
 
       {/* ── Foreground push toast ── */}
