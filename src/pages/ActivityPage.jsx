@@ -1,4 +1,5 @@
 import { fmtT } from "../utils";
+import { Empty } from "../components/ui";
 
 const ICONS  = { project_created:"◈", project_completed:"✓", status:"⟳", task:"☑", comment:"💬", file:"📎", member:"👤" };
 const COLORS = { project_created:"#34d399", project_completed:"#818cf8", status:"#38bdf8", task:"#fbbf24", comment:"#f472b6", file:"#fb923c", member:"#e879f9" };
@@ -49,12 +50,7 @@ const ActivityPage = ({ activities, projects }) => {
         </div>
       ))}
 
-      {activities.length === 0 && (
-        <div style={{ textAlign: "center", padding: 70, color: "#1e293b" }}>
-          <div style={{ fontSize: 40, marginBottom: 10 }}>◈</div>
-          <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 11 }}>No activity yet</div>
-        </div>
-      )}
+      {activities.length === 0 && <Empty text="No activity yet" size={40} />}
     </div>
   );
 };

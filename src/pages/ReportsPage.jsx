@@ -1,4 +1,4 @@
-import { pct, spnt, fmtM, fmt, dl } from "../utils";
+import { pct, spnt, fmtM, fmt, dl, isOverdue } from "../utils";
 import { Card, SBadge, PBadge, PBar, Btn } from "../components/ui";
 
 const ReportsPage = ({ projects, members }) => {
@@ -79,7 +79,7 @@ const ReportsPage = ({ projects, members }) => {
                     <td style={{ padding: "9px 11px" }}><SBadge s={p.status} /></td>
                     <td style={{ padding: "9px 11px" }}><PBadge p={p.priority} /></td>
                     <td style={{ padding: "9px 11px" }}>
-                      <span style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace", color: d !== null && d < 0 && p.status !== "Completed" ? "#f87171" : d !== null && d < 7 ? "#fbbf24" : "#64748b" }}>
+                      <span style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace", color: isOverdue(p) ? "#f87171" : d !== null && d < 7 ? "#fbbf24" : "#64748b" }}>
                         {fmt(p.endDate)}
                       </span>
                     </td>

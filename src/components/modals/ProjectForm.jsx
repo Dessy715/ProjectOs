@@ -1,23 +1,18 @@
 import { useState } from "react";
 import { STATUS, PRIORITY, TC } from "../../constants";
 import { uid, td } from "../../utils";
+import useForm from "../../hooks/useForm";
 import { Av, Btn, Inp, Txta, Sel, Fld } from "../ui";
 
 const ProjectForm = ({ initial, members, onSave, onClose }) => {
-  const [form, setForm] = useState(initial || {
+  const [form, setForm, f, toggle] = useForm(initial || {
     name: "", description: "", status: "Not Started", priority: "Medium",
     startDate: td(), endDate: "", assignees: [], tasks: [],
     tags: "", budget: "", expenses: [], files: [], comments: [],
   });
   const [tt, setTt] = useState("");
 
-  const f   = k => e => setForm(p => ({ ...p, [k]: e.target.value }));
-  const tog = id => setForm(p => ({
-    ...p,
-    assignees: p.assignees.includes(id)
-      ? p.assignees.filter(x => x !== id)
-      : [...p.assignees, id],
-  }));
+  const tog = id => toggle("assignees", id);
   const addT = () => {
     if (!tt.trim()) return;
     setForm(p => ({ ...p, tasks: [...p.tasks, { id: uid(), text: tt.trim(), done: false }] }));

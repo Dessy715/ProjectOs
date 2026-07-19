@@ -1,16 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-
-/* ── Notification type config ───────────────────────────────── */
-const TYPE = {
-  assigned:      { icon: "◈", color: "#34d399", label: "Assigned"        },
-  removed:       { icon: "✕", color: "#f87171", label: "Removed"         },
-  comment:       { icon: "💬", color: "#f472b6", label: "Comment"         },
-  task_done:     { icon: "☑", color: "#fbbf24", label: "Task Completed"  },
-  status_change: { icon: "⟳", color: "#38bdf8", label: "Status Update"   },
-  deadline:      { icon: "⚑", color: "#fb923c", label: "Deadline"        },
-  member_added:  { icon: "👤", color: "#818cf8", label: "Team Update"     },
-  default:       { icon: "●", color: "#64748b", label: "Notification"    },
-};
+import { NOTIF_TYPES } from "../constants";
 
 const fmtAge = ts => {
   if (!ts) return "";
@@ -23,7 +12,7 @@ const fmtAge = ts => {
 
 /* ── Single notification row ────────────────────────────────── */
 const NotifRow = ({ n, onRead }) => {
-  const cfg = TYPE[n.type] || TYPE.default;
+  const cfg = NOTIF_TYPES[n.type] || NOTIF_TYPES.default;
   return (
     <div
       onClick={() => !n.read && onRead(n.id)}
