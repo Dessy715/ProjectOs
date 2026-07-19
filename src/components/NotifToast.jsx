@@ -8,6 +8,7 @@ const TYPE_COLOR = {
   status_change: "#38bdf8",
   deadline:      "#fb923c",
   member_added:  "#818cf8",
+  error:         "#f87171",
   default:       "#64748b",
 };
 
@@ -19,6 +20,7 @@ const TYPE_ICON = {
   status_change: "⟳",
   deadline:      "⚑",
   member_added:  "👤",
+  error:         "⚠",
   default:       "🔔",
 };
 

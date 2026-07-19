@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   collection, onSnapshot,
   doc, setDoc, updateDoc, deleteDoc, writeBatch,
@@ -8,15 +8,24 @@ import { db } from "../firebase/config";
 /**
  * Real-time Firestore collection hook.
  *
- * @param {string} path  - e.g. "workspaces/main/projects"
+ * @param {string} path       - e.g. "workspaces/main/projects"
+ * @param {function} [onError] - called with (error, context) when a read or
+ *                               write fails, so callers can surface it to the
+ *                               user instead of the failure being swallowed.
  * @returns [items, ops, ready]
  *   items  – array of documents (each has its Firestore id merged in)
- *   ops    – { add, update, remove, seed }
+ *   ops    – { add, update, remove, seed } (each resolves to true on success,
+ *            false on failure — failures are reported via onError, never thrown)
  *   ready  – true once first snapshot arrives
  */
-const useCollection = (path) => {
+const useCollection = (path, onError) => {
   const [items, setItems] = useState([]);
   const [ready, setReady] = useState(false);
+
+  const report = useCallback((err, context) => {
+    console.error(`[useCollection] ${context} (${path}):`, err);
+    onError?.(err, context);
+  }, [path, onError]);
 
   useEffect(() => {
     if (!path) return;
@@ -28,36 +37,52 @@ const useCollection = (path) => {
         setReady(true);
       },
       err => {
-        console.error(`[useCollection] ${path}:`, err);
+        report(err, "snapshot listener failed");
         setReady(true);
       },
     );
 
     return unsub;
-  }, [path]);
+  }, [path, report]);
 
-  const ops = {
-    /** Add or overwrite a document (id must be on the data object) */
-    add: (data) =>
-      setDoc(doc(db, path, data.id), data),
+  const ops = useMemo(() => {
+    // Run a write, reporting (not throwing) any failure so fire-and-forget
+    // callers never produce an unhandled rejection and awaiting callers
+    // always settle.
+    const run = async (context, fn) => {
+      try {
+        await fn();
+        return true;
+      } catch (err) {
+        report(err, context);
+        return false;
+      }
+    };
 
-    /** Merge-update a document */
-    update: (id, changes) =>
-      updateDoc(doc(db, path, id), changes),
+    return {
+      /** Add or overwrite a document (id must be on the data object) */
+      add: (data) =>
+        run("add failed", () => setDoc(doc(db, path, data.id), data)),
 
-    /** Delete a document */
-    remove: (id) =>
-      deleteDoc(doc(db, path, id)),
+      /** Merge-update a document */
+      update: (id, changes) =>
+        run("update failed", () => updateDoc(doc(db, path, id), changes)),
 
-    /** Batch-write an array (used by the workspace seeder) */
-    seed: async (dataArray) => {
-      const batch = writeBatch(db);
-      dataArray.forEach(item => {
-        batch.set(doc(db, path, item.id), item);
-      });
-      return batch.commit();
-    },
-  };
+      /** Delete a document */
+      remove: (id) =>
+        run("remove failed", () => deleteDoc(doc(db, path, id))),
+
+      /** Batch-write an array (used by the workspace seeder) */
+      seed: (dataArray) =>
+        run("seed failed", () => {
+          const batch = writeBatch(db);
+          dataArray.forEach(item => {
+            batch.set(doc(db, path, item.id), item);
+          });
+          return batch.commit();
+        }),
+    };
+  }, [path, report]);
 
   return [items, ops, ready];
 };

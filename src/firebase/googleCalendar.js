@@ -105,14 +105,16 @@ export const createCalendarEvent = async (accessToken, params) => {
  * Delete a Google Calendar event.
  */
 export const deleteCalendarEvent = async (accessToken, eventId) => {
-  if (!accessToken || !eventId) return { ok: false };
+  if (!accessToken || !eventId) return { ok: false, error: "Missing Google token or event id." };
   try {
     const res = await fetch(
       `${CALENDAR_API}/calendars/primary/events/${eventId}?sendUpdates=all`,
       { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } },
     );
-    return { ok: res.ok || res.status === 410 }; // 410 = already deleted
-  } catch {
-    return { ok: false };
+    if (res.ok || res.status === 410) return { ok: true }; // 410 = already deleted
+    const err = await res.json().catch(() => ({}));
+    return { ok: false, error: err?.error?.message || `Google Calendar error (${res.status})`, code: res.status };
+  } catch (err) {
+    return { ok: false, error: `Network error: ${err.message}` };
   }
 };

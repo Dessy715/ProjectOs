@@ -43,20 +43,30 @@ const useAuth = () => {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async firebaseUser => {
-      if (firebaseUser) {
-        const profileSnap = await getDoc(doc(db, "users", firebaseUser.uid));
-        const memberId = profileSnap.exists()
-          ? profileSnap.data().memberId
-          : firebaseUser.uid;
-        const hasCalendar = profileSnap.exists()
-          ? !!profileSnap.data().googleConnected
-          : false;
-        setSession({ uid: firebaseUser.uid, memberId, hasCalendar });
-      } else {
-        setSession(null);
-        googleTokenRef.current = null;
+      try {
+        if (firebaseUser) {
+          const profileSnap = await getDoc(doc(db, "users", firebaseUser.uid));
+          const memberId = profileSnap.exists()
+            ? profileSnap.data().memberId
+            : firebaseUser.uid;
+          const hasCalendar = profileSnap.exists()
+            ? !!profileSnap.data().googleConnected
+            : false;
+          setSession({ uid: firebaseUser.uid, memberId, hasCalendar });
+        } else {
+          setSession(null);
+          googleTokenRef.current = null;
+        }
+      } catch (err) {
+        // Fall back to a minimal session so the app doesn't hang on the
+        // loading screen if the profile lookup fails (e.g. offline).
+        console.error("[useAuth] Failed to load user profile:", err);
+        if (firebaseUser) {
+          setSession({ uid: firebaseUser.uid, memberId: firebaseUser.uid, hasCalendar: false });
+        }
+      } finally {
+        setAuthReady(true);
       }
-      setAuthReady(true);
     });
     return unsub;
   }, []);
@@ -150,7 +160,11 @@ const useAuth = () => {
       const cred    = GoogleAuthProvider.credentialFromResult(result);
       googleTokenRef.current = cred?.accessToken || null;
       return googleTokenRef.current;
-    } catch {
+    } catch (err) {
+      // Popup dismissal is expected; log anything else so it isn't hidden.
+      if (err?.code !== "auth/popup-closed-by-user" && err?.code !== "auth/cancelled-popup-request") {
+        console.error("[useAuth] refreshGoogleToken failed:", err);
+      }
       return null;
     }
   };

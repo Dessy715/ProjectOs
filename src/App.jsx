@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { TC }            from "./constants";
 import { uid, now }      from "./utils";
 import { initWorkspace } from "./firebase/initWorkspace";
@@ -41,16 +41,30 @@ export default function App() {
   // ── Auth ──────────────────────────────────────────────────────
   const { session, authReady, login, signup, loginWithGoogle, logout, getGoogleToken, refreshGoogleToken } = useAuth();
 
+  // ── Data-layer error surfacing ────────────────────────────────
+  // useCollection is created before useNotifications (which owns the toast),
+  // so route errors through a ref that's filled in once the toast is ready.
+  const showToastRef = useRef(null);
+  const onDataError = useCallback((err) => {
+    showToastRef.current?.({
+      title:   "Couldn't save your changes",
+      message: err?.message || "The change didn't sync. Please try again.",
+      type:    "error",
+    });
+  }, []);
+
   // ── Firestore collections ─────────────────────────────────────
-  const [projects,   projectOps,  pR] = useCollection(`${WS}/projects`);
-  const [members,    memberOps,   mR] = useCollection(`${WS}/members`);
-  const [activities, activityOps, aR] = useCollection(`${WS}/activities`);
-  const [meetings,   meetingOps,  mtR] = useCollection(`${WS}/meetings`);
+  const [projects,   projectOps,  pR] = useCollection(`${WS}/projects`,   onDataError);
+  const [members,    memberOps,   mR] = useCollection(`${WS}/members`,    onDataError);
+  const [activities, activityOps, aR] = useCollection(`${WS}/activities`, onDataError);
+  const [meetings,   meetingOps,  mtR] = useCollection(`${WS}/meetings`,  onDataError);
 
   // ── Notifications ─────────────────────────────────────────────
   const cu       = session ? members.find(m => m.id === session.memberId) || null : null;
   const cuId     = cu?.id || null;
-  const { notifications, unread: notifUnread, notify, markRead, markAllRead, pushStatus, requestPush, toast } = useNotifications(cuId);
+  const { notifications, unread: notifUnread, notify, markRead, markAllRead, pushStatus, requestPush, toast, showToast } = useNotifications(cuId);
+
+  useEffect(() => { showToastRef.current = showToast; }, [showToast]);
 
   // ── UI state ──────────────────────────────────────────────────
   const [page,       setPage]   = useState("dashboard");
@@ -283,7 +297,17 @@ export default function App() {
     // Delete from Google Calendar too if we have a token and eventId
     const token = getGoogleToken();
     if (token && m.googleEventId) {
-      await deleteCalendarEvent(token, m.googleEventId);
+      const res = await deleteCalendarEvent(token, m.googleEventId);
+      if (!res.ok) {
+        // Local cancellation still proceeds, but let the user know the
+        // Google Calendar event may linger instead of failing silently.
+        console.warn("[App] Google Calendar event not removed:", res.error);
+        showToast({
+          title:   "Meeting cancelled",
+          message: `Couldn't remove the Google Calendar event: ${res.error || "unknown error"}. You may need to delete it manually.`,
+          type:    "error",
+        });
+      }
     }
     meetingOps.remove(id);
     addAct({ type: "status", message: `Cancelled meeting "${m.title}"`, actor: cu?.name || "" });
