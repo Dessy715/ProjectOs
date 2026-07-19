@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ProjectOS Firestore security rules.
+//
+//  Before these rules existed the database had no server-side access control,
+//  so the client-side role checks in src/constants/index.js could be bypassed
+//  by talking to Firestore directly. These rules enforce, at minimum:
+//    • every read/write requires an authenticated user
+//    • users can only touch their own /users/{uid} mapping doc
+//    • privilege-sensitive writes (roles, member management, project
+//      create/delete) are gated by the caller's role
+//
+//  Bootstrap: the very first client to load seeds the workspace (see
+//  src/firebase/initWorkspace.js). Seeding is permitted only while the
+//  `workspaces/main` sentinel does not yet exist; afterwards elevated writes
+//  require an Admin caller.
+// ─────────────────────────────────────────────────────────────────────────────
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // The workspace has not been seeded yet — used to allow first-run seeding.
+    function isSeeding() {
+      return signedIn()
+        && !exists(/databases/$(database)/documents/workspaces/main);
+    }
+
+    // The caller's member doc id equals their auth uid (see useAuth.js).
+    function callerRole() {
+      return get(/databases/$(database)/documents/workspaces/main/members/$(request.auth.uid)).data.role;
+    }
+
+    function callerHasMemberDoc() {
+      return exists(/databases/$(database)/documents/workspaces/main/members/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return signedIn() && callerHasMemberDoc() && callerRole() == 'Admin';
+    }
+
+    function isManagerOrAdmin() {
+      return signedIn() && callerHasMemberDoc()
+        && (callerRole() == 'Admin' || callerRole() == 'Manager');
+    }
+
+    // uid → memberId mapping. Only the owner may read or write it.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Workspace sentinel doc.
+    match /workspaces/{ws} {
+      allow read: if signedIn();
+      allow write: if isSeeding() || isAdmin();
+
+      // Members directory.
+      match /members/{memberId} {
+        allow read: if signedIn();
+        // A user may create their own Member profile; Admins (or the initial
+        // seed) may create anyone with any role.
+        allow create: if isSeeding()
+          || isAdmin()
+          || (request.auth.uid == memberId
+              && request.resource.data.role == 'Member');
+        // Admins can edit anyone; a user may edit their own profile but not
+        // escalate their own role.
+        allow update: if isAdmin()
+          || (request.auth.uid == memberId
+              && request.resource.data.role == resource.data.role);
+        allow delete: if isAdmin();
+      }
+
+      // Projects.
+      match /projects/{projectId} {
+        allow read: if signedIn();
+        allow create, update: if isSeeding() || isManagerOrAdmin();
+        allow delete: if isAdmin();
+      }
+
+      // Append-only activity log.
+      match /activities/{activityId} {
+        allow read, create: if signedIn();
+        allow update, delete: if isAdmin();
+      }
+
+      // Meetings.
+      match /meetings/{meetingId} {
+        allow read, create, update, delete: if signedIn();
+      }
+
+      // Notifications (also written by the onNotificationCreated Cloud
+      // Function, which runs with admin privileges and bypasses these rules).
+      match /notifications/{notifId} {
+        allow read, create, update: if signedIn();
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}
