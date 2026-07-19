@@ -22,6 +22,14 @@ const useNotifications = (memberId) => {
   const [pushStatus,    setPushStatus]    = useState("idle"); // idle | requesting | granted | denied | unsupported
   const [toast,         setToast]         = useState(null);   // { title, message, type } | null
 
+  // ── Toast helper ─────────────────────────────────────────────
+  const showToast = useCallback((data) => {
+    setToast(data);
+    setTimeout(() => setToast(null), 5000);
+  }, []);
+
+  const clearToast = useCallback(() => setToast(null), []);
+
   // ── Real-time Firestore listener ────────────────────────────
   useEffect(() => {
     if (!memberId) return;
@@ -52,7 +60,7 @@ const useNotifications = (memberId) => {
     });
 
     return unsub;
-  }, [memberId]);
+  }, [memberId, showToast]);
 
   // ── Auto-init push after user logs in ───────────────────────
   useEffect(() => {
@@ -63,12 +71,6 @@ const useNotifications = (memberId) => {
       initPushNotifications(memberId);
     }
   }, [memberId]);
-
-  // ── Toast helper ─────────────────────────────────────────────
-  const showToast = useCallback((data) => {
-    setToast(data);
-    setTimeout(() => setToast(null), 5000);
-  }, []);
 
   const unread = notifications.filter(n => !n.read).length;
 
@@ -117,6 +119,7 @@ const useNotifications = (memberId) => {
     pushStatus,
     requestPush,
     toast,
+    clearToast,
   };
 };
 

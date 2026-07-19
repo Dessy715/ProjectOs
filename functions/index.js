@@ -30,9 +30,18 @@ const TYPE_META = {
   default:       { label: "Notification",            icon: "🔔", color: "#64748b" },
 };
 
+// Escape user-controlled strings before injecting them into the email HTML
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, ch => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[ch]));
+
 // ── Email HTML template ──────────────────────────────────────────
 const buildEmailHtml = ({ title, message, projectName, actor, type, appUrl }) => {
   const meta = TYPE_META[type] || TYPE_META.default;
+  title       = esc(title);
+  message     = esc(message);
+  projectName = projectName ? esc(projectName) : projectName;
+  actor       = actor ? esc(actor) : actor;
   return `
 <!DOCTYPE html>
 <html>
@@ -142,8 +151,6 @@ async function sendEmail({ member, title, message, type, projectName, actor }) {
 // ── Push sender ───────────────────────────────────────────────────
 async function sendPush({ member, title, message, type, projectName }) {
   if (!member.fcmToken) return;
-
-  const meta = TYPE_META[type] || TYPE_META.default;
 
   await messaging.send({
     token: member.fcmToken,

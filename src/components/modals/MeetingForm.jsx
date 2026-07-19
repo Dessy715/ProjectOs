@@ -10,12 +10,12 @@ const fmt12 = t => {
   return `${((h % 12) || 12)}:${String(m).padStart(2,"0")} ${ampm}`;
 };
 
-const MeetingForm = ({ members, projects, currentUser, onSave, onClose, googleConnected }) => {
+const MeetingForm = ({ members, projects, currentUser, onSave, onClose, googleConnected, initialDate }) => {
   const today = td();
   const [form, setForm] = useState({
     title:       "",
     description: "",
-    date:        today,
+    date:        initialDate || today,
     startTime:   "09:00",
     endTime:     "10:00",
     projectId:   "",
@@ -52,8 +52,6 @@ const MeetingForm = ({ members, projects, currentUser, onSave, onClose, googleCo
     await onSave(form);
     setLoading(false);
   };
-
-  const selectedProject = projects.find(p => p.id === form.projectId);
 
   // When a project is selected, auto-select its assignees
   const handleProjectChange = e => {

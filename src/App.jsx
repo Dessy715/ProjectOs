@@ -50,13 +50,14 @@ export default function App() {
   // ── Notifications ─────────────────────────────────────────────
   const cu       = session ? members.find(m => m.id === session.memberId) || null : null;
   const cuId     = cu?.id || null;
-  const { notifications, unread: notifUnread, notify, markRead, markAllRead, pushStatus, requestPush, toast } = useNotifications(cuId);
+  const { notifications, unread: notifUnread, notify, markRead, markAllRead, pushStatus, requestPush, toast, clearToast } = useNotifications(cuId);
 
   // ── UI state ──────────────────────────────────────────────────
   const [page,       setPage]   = useState("dashboard");
   const [modal,      setModal]  = useState(null);
   const [sel,        setSel]    = useState(null);
   const [actUnread,  setActUnread] = useState(0);
+  const [pushPromptDismissed, setPushPromptDismissed] = useState(false);
 
   useEffect(() => { if (authReady) initWorkspace(); }, [authReady]);
 
@@ -172,7 +173,9 @@ export default function App() {
     }
   };
 
-  const updateProject = updated => projectOps.add(updated);
+  const patchProject  = (id, changes)     => projectOps.update(id, changes);
+  const pushProject   = (id, field, value) => projectOps.pushItem(id, field, value);
+  const pullProject   = (id, field, value) => projectOps.pullItem(id, field, value);
 
   // ── Member CRUD ───────────────────────────────────────────────
   const saveMember = form => {
@@ -442,7 +445,9 @@ export default function App() {
           members={members}
           currentUser={cu}
           onClose={() => { setModal(null); setSel(null); }}
-          onUpdate={updateProject}
+          onPatch={patchProject}
+          onPush={pushProject}
+          onPull={pullProject}
           onDelete={deleteProject}
           onEdit={() => setModal("editProject")}
           addAct={addAct}
@@ -472,6 +477,7 @@ export default function App() {
               projects={projects}
               currentUser={cu}
               googleConnected={!!getGoogleToken()}
+              initialDate={meetingDate}
               onSave={saveMeeting}
               onClose={() => setMeetingModal(false)}
             />
@@ -480,10 +486,10 @@ export default function App() {
       )}
 
       {/* ── Foreground push toast ── */}
-      {toast && <NotifToast toast={toast} onClose={() => {}} />}
+      {toast && <NotifToast toast={toast} onClose={clearToast} />}
 
       {/* ── Push permission prompt (shows once if not yet decided) ── */}
-      {pushStatus === "idle" && Notification?.permission === "default" && (
+      {!pushPromptDismissed && pushStatus === "idle" && Notification?.permission === "default" && (
         <div style={{ position: "fixed", bottom: 24, left: 24, zIndex: 300, background: "#0a1220", border: "1px solid #1a2535", borderRadius: 13, padding: "16px 20px", boxShadow: "0 16px 60px rgba(0,0,0,.6)", maxWidth: 340, animation: "slideUp .3s ease" }}>
           <style>{`@keyframes slideUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }`}</style>
           <div style={{ fontSize: 13, fontWeight: 800, color: "#e2e8f0", fontFamily: "'Syne',sans-serif", marginBottom: 5 }}>🔔 Enable push notifications</div>
@@ -493,7 +499,7 @@ export default function App() {
               style={{ flex: 1, padding: "8px", borderRadius: 7, border: "none", background: "linear-gradient(135deg,#059669,#34d399)", color: "#060e1a", fontSize: 11, fontWeight: 800, fontFamily: "'JetBrains Mono',monospace", cursor: "pointer" }}>
               Allow
             </button>
-            <button onClick={() => { /* dismiss — will not show again this session */ document.querySelector("[data-push-prompt]")?.remove(); }}
+            <button onClick={() => setPushPromptDismissed(true)}
               style={{ padding: "8px 14px", borderRadius: 7, border: "1px solid #1a2535", background: "transparent", color: "#475569", fontSize: 11, fontFamily: "'JetBrains Mono',monospace", cursor: "pointer" }}>
               Later
             </button>

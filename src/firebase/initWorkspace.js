@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, writeBatch } from "firebase/firestore";
+import { doc, getDoc, writeBatch } from "firebase/firestore";
 import { db } from "./config";
 import { SEED } from "../data/seed";
 

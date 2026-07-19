@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import {
   collection, onSnapshot,
   doc, setDoc, updateDoc, deleteDoc, writeBatch,
+  arrayUnion, arrayRemove,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 
@@ -44,6 +45,14 @@ const useCollection = (path) => {
     /** Merge-update a document */
     update: (id, changes) =>
       updateDoc(doc(db, path, id), changes),
+
+    /** Append a value to an array field (concurrency-safe) */
+    pushItem: (id, field, value) =>
+      updateDoc(doc(db, path, id), { [field]: arrayUnion(value) }),
+
+    /** Remove a value from an array field (concurrency-safe) */
+    pullItem: (id, field, value) =>
+      updateDoc(doc(db, path, id), { [field]: arrayRemove(value) }),
 
     /** Delete a document */
     remove: (id) =>

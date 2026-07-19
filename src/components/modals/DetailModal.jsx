@@ -1,32 +1,35 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TC } from "../../constants";
 import { can } from "../../constants";
 import { uid, now, td, fmt, fmtS, fmtT, dl, pct, spnt, fmtM } from "../../utils";
 import { Av, SBadge, PBadge, Tag, PBar, RolePill, SL, FIcon, Btn, Inp, Txta, Sel, Tabs, Mdl } from "../ui";
 
-const DetailModal = ({ project: initP, members, onClose, onUpdate, onDelete, onEdit, currentUser, addAct, onComment, onTaskDone }) => {
+const DetailModal = ({ project: initP, members, onClose, onPatch, onPush, onPull, onDelete, onEdit, currentUser, addAct, onComment, onTaskDone }) => {
   const [p, setP]   = useState(initP);
   const [tab, setTab] = useState("Overview");
   const [ct, setCt]   = useState("");
   const [ef, setEf]   = useState({ name: "", amount: "" });
   const [ff, setFf]   = useState({ name: "", size: "", type: "pdf" });
 
-  const upd = u => { setP(u); onUpdate(u); };
+  // Keep the modal in sync with live Firestore updates
+  useEffect(() => { setP(initP); }, [initP]);
 
   const togTask = id => {
     if (!can(currentUser.role, "markTask")) return;
     const task = p.tasks.find(t => t.id === id);
-    const u = { ...p, tasks: p.tasks.map(t => t.id === id ? { ...t, done: !t.done } : t) };
-    upd(u);
+    const tasks = p.tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+    setP({ ...p, tasks });
+    onPatch(p.id, { tasks });
     addAct({ type: "task", message: `Task updated in ${p.name}`, actor: currentUser.name, projectId: p.id });
     // Notify assignees when a task is marked done (not undone)
-    if (task && !task.done && onTaskDone) onTaskDone(u, task.text);
+    if (task && !task.done && onTaskDone) onTaskDone({ ...p, tasks }, task.text);
   };
 
   const postComment = () => {
     if (!ct.trim() || !can(currentUser.role, "addComment")) return;
     const c = { id: uid(), authorId: currentUser.id, text: ct.trim(), date: now() };
-    upd({ ...p, comments: [...p.comments, c] });
+    setP({ ...p, comments: [...p.comments, c] });
+    onPush(p.id, "comments", c);
     addAct({ type: "comment", message: `Commented on ${p.name}`, actor: currentUser.name, projectId: p.id });
     if (onComment) onComment({ ...p, comments: [...p.comments, c] });
     setCt("");
@@ -34,18 +37,24 @@ const DetailModal = ({ project: initP, members, onClose, onUpdate, onDelete, onE
 
   const addExp = () => {
     if (!ef.name.trim() || !ef.amount || !can(currentUser.role, "addExpense")) return;
-    upd({ ...p, expenses: [...p.expenses, { id: uid(), name: ef.name, amount: Number(ef.amount), date: td(), addedBy: currentUser.name }] });
+    const exp = { id: uid(), name: ef.name, amount: Number(ef.amount), date: td(), addedBy: currentUser.name };
+    setP({ ...p, expenses: [...p.expenses, exp] });
+    onPush(p.id, "expenses", exp);
     setEf({ name: "", amount: "" });
   };
 
   const delExp = id => {
     if (!can(currentUser.role, "addExpense")) return;
-    upd({ ...p, expenses: p.expenses.filter(e => e.id !== id) });
+    const exp = p.expenses.find(e => e.id === id);
+    setP({ ...p, expenses: p.expenses.filter(e => e.id !== id) });
+    if (exp) onPull(p.id, "expenses", exp);
   };
 
   const attFile = () => {
     if (!ff.name.trim() || !can(currentUser.role, "attachFile")) return;
-    upd({ ...p, files: [...p.files, { id: uid(), name: ff.name, size: ff.size || "—", type: ff.type, uploadedBy: currentUser.name, date: td() }] });
+    const file = { id: uid(), name: ff.name, size: ff.size || "—", type: ff.type, uploadedBy: currentUser.name, date: td() };
+    setP({ ...p, files: [...p.files, file] });
+    onPush(p.id, "files", file);
     addAct({ type: "file", message: `Attached ${ff.name} to ${p.name}`, actor: currentUser.name, projectId: p.id });
     setFf({ name: "", size: "", type: "pdf" });
   };

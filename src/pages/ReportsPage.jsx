@@ -2,6 +2,13 @@ import { pct, spnt, fmtM, fmt, dl } from "../utils";
 import { Card, SBadge, PBadge, PBar, Btn } from "../components/ui";
 
 const ReportsPage = ({ projects, members }) => {
+  // Escape a CSV cell: neutralize formula injection (=,+,-,@) and quote/escape the value.
+  const csvCell = (val) => {
+    let s = String(val ?? "");
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+
   const exportCSV = () => {
     const h    = ["Name","Status","Priority","Start","End","Assignees","% Complete","Budget","Spent","Remaining","Tasks","Done","Tags"];
     const rows = projects.map(p => {
@@ -9,9 +16,9 @@ const ReportsPage = ({ projects, members }) => {
       const tg = typeof p.tags === "string" ? p.tags : (p.tags || []).join("; ");
       const b  = Number(p.budget || 0);
       const s  = spnt(p.expenses);
-      return [`"${p.name}"`, p.status, p.priority, p.startDate || "", p.endDate || "", `"${an}"`, pct(p.tasks) + "%", b, s, Math.max(0, b - s), p.tasks.length, p.tasks.filter(t => t.done).length, `"${tg}"`].join(",");
+      return [p.name, p.status, p.priority, p.startDate || "", p.endDate || "", an, pct(p.tasks) + "%", b, s, Math.max(0, b - s), p.tasks.length, p.tasks.filter(t => t.done).length, tg].map(csvCell).join(",");
     });
-    const csv  = [h.join(","), ...rows].join("\n");
+    const csv  = [h.map(csvCell).join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement("a");
