@@ -66,7 +66,8 @@ export const onForegroundMessage = (onNotification) => {
       console.log("[FCM] Foreground message:", payload);
       onNotification(payload);
     });
-  } catch {
+  } catch (err) {
+    console.error("[FCM] onForegroundMessage failed to subscribe:", err);
     return () => {};
   }
 };

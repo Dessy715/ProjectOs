@@ -49,8 +49,13 @@ const MeetingForm = ({ members, projects, currentUser, onSave, onClose, googleCo
     const err = validate();
     if (err) { setError(err); return; }
     setLoading(true); setError("");
-    await onSave(form);
-    setLoading(false);
+    try {
+      await onSave(form);
+    } catch (err) {
+      setError(err?.message || "Couldn't save the meeting. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const selectedProject = projects.find(p => p.id === form.projectId);
