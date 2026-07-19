@@ -30,9 +30,23 @@ const TYPE_META = {
   default:       { label: "Notification",            icon: "🔔", color: "#64748b" },
 };
 
+// Escape user-supplied text so it can't inject markup into the email HTML.
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[c]));
+
 // ── Email HTML template ──────────────────────────────────────────
 const buildEmailHtml = ({ title, message, projectName, actor, type, appUrl }) => {
   const meta = TYPE_META[type] || TYPE_META.default;
+  const safeTitle       = escapeHtml(title);
+  const safeMessage     = escapeHtml(message);
+  const safeProjectName = escapeHtml(projectName);
+  const safeActor       = escapeHtml(actor);
   return `
 <!DOCTYPE html>
 <html>
@@ -69,16 +83,16 @@ const buildEmailHtml = ({ title, message, projectName, actor, type, appUrl }) =>
           <span class="logo-text">ProjectOS</span>
         </div>
         <div class="badge">${meta.icon}&nbsp;&nbsp;${meta.label.toUpperCase()}</div>
-        <h1 class="title">${title}</h1>
-        <p class="message">${message}</p>
+        <h1 class="title">${safeTitle}</h1>
+        <p class="message">${safeMessage}</p>
       </div>
       <div class="body">
-        ${projectName ? `
+        ${safeProjectName ? `
         <div class="meta-box">
-          ${projectName ? `<div class="meta-row"><span class="meta-label">Project</span><span class="meta-value">${projectName}</span></div>` : ""}
-          ${actor      ? `<div class="meta-row"><span class="meta-label">By</span><span class="meta-value">${actor}</span></div>` : ""}
+          ${safeProjectName ? `<div class="meta-row"><span class="meta-label">Project</span><span class="meta-value">${safeProjectName}</span></div>` : ""}
+          ${safeActor      ? `<div class="meta-row"><span class="meta-label">By</span><span class="meta-value">${safeActor}</span></div>` : ""}
         </div>` : ""}
-        <a href="${appUrl}" class="btn">Open ProjectOS →</a>
+        <a href="${encodeURI(appUrl)}" class="btn">Open ProjectOS →</a>
       </div>
       <div class="footer">
         You received this because you are a member of a ProjectOS workspace.<br/>

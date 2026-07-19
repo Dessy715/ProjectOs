@@ -58,7 +58,8 @@ export default function App() {
   const [sel,        setSel]    = useState(null);
   const [actUnread,  setActUnread] = useState(0);
 
-  useEffect(() => { if (authReady) initWorkspace(); }, [authReady]);
+  // Seed only for authenticated users; Firestore rules reject anonymous writes.
+  useEffect(() => { if (authReady && session) initWorkspace(); }, [authReady, session]);
 
   // ── Activity helper ───────────────────────────────────────────
   const addAct = data => {
